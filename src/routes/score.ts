@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import pool from '../db';
 import { flightProvider, weatherProvider } from '../providers';
+import { getGroupWeather } from '../providers/weather/group';
 import { scoreDestinations, type MemberInput, type DestinationData } from '../scoring';
 
 const router = Router({ mergeParams: true });
@@ -49,12 +50,15 @@ router.post('/', async (req: Request, res: Response) => {
     return;
   }
 
-  // Fetch fares and weather in parallel per destination
+  const weather = await getGroupWeather(
+    weatherProvider,
+    destRows.map(d => ({ iata: d.iata, lat: Number(d.lat), lon: Number(d.lon) })),
+    departure_date,
+  );
+
+  // Fetch fares in parallel per destination
   const destData: DestinationData[] = await Promise.all(
     destRows.map(async dest => {
-      const lat = Number(dest.lat);
-      const lon = Number(dest.lon);
-
       // Fetch fare from each member's home airport; each member is scored on their own fare
       const quotes = await Promise.all(
         members.map(m => flightProvider.getFare(m.home_airport, dest.iata, departure_date))
@@ -62,13 +66,11 @@ router.post('/', async (req: Request, res: Response) => {
       const fares: Record<string, number> = {};
       members.forEach((m, i) => { fares[m.id] = quotes[i]!.cheapest; });
 
-      const weather = await weatherProvider.getWeather(dest.iata, lat, lon);
-
       return {
         iata: dest.iata,
         city: dest.city,
         fares,
-        temperatureF: weather.temperatureF,
+        temperatureF: weather.temperatures[dest.iata]!,
         nightlifeScore: Number(dest.nightlife_score),
       };
     })
@@ -88,6 +90,7 @@ router.post('/', async (req: Request, res: Response) => {
   res.json({
     strategy_note:
       'groupWeightedAvg maximises total happiness; groupMaxMin maximises the least-happy person\'s score.',
+    weather_source: weather.source,
     ranked_by_weighted_avg: ranked,
     ranked_by_max_min: [...ranked].sort((a, b) => b.groupMaxMin - a.groupMaxMin),
   });

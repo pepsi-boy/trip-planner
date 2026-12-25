@@ -23,6 +23,7 @@ export default function App() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [depDate, setDepDate] = useState(today);
   const [results, setResults] = useState<RankedDestination[] | null>(null);
+  const [typicalWeather, setTypicalWeather] = useState(false);
   const [strategy, setStrategy] = useState<'avg' | 'maxmin'>('avg');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -88,6 +89,7 @@ export default function App() {
     try {
       const res = await api.score(trip.id, [...selected], depDate);
       setResults(res.ranked_by_weighted_avg);
+      setTypicalWeather(res.weather_source === 'typical');
       setStrategy('avg');
       setStep('score');
     } catch (e) { setError(String(e)); }
@@ -229,6 +231,11 @@ export default function App() {
               ? 'Ranked by average score -- maximises total group happiness.'
               : 'Ranked by lowest individual score -- protects the least happy person.'}
           </p>
+          {typicalWeather && (
+            <p style={{ color: '#64748b', fontSize: 12, marginBottom: 16 }}>
+              Live weather is unavailable, so these are typical temperatures for your departure month.
+            </p>
+          )}
           {ranked.map((r, i) => (
             <div key={r.iata} style={{
               background: '#1e293b', borderRadius: 8, padding: 16, marginBottom: 12,

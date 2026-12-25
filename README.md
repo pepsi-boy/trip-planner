@@ -128,7 +128,7 @@ Both are returned in the response so the group can decide which tradeoff they pr
 | Data | Source | Notes |
 |---|---|---|
 | Flight prices | Ignav API | Fixture-backed in dev/test to protect 1,000-request free tier |
-| Weather | Open-Meteo | Free, no key, cached 15 min per city |
+| Weather | Open-Meteo | Free, no key, cached 15 min per city. If it is unavailable, typical temperatures for the departure month are used and `weather_source` is `typical` |
 | Nightlife | Curated static scores | Hand-estimated 0-1 scores per destination stored in DB |
 
 Nightlife scores are estimates, not live data. The provider interface is designed so a live source (Foursquare, Geoapify, Overpass) can be swapped in without changing the scoring logic.
