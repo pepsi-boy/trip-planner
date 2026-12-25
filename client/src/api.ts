@@ -30,6 +30,7 @@ export interface RankedDestination {
 }
 export interface ScoreResponse {
   strategy_note: string;
+  weather_source: 'live' | 'typical';
   ranked_by_weighted_avg: RankedDestination[];
   ranked_by_max_min: RankedDestination[];
 }

@@ -19,7 +19,7 @@ export class OpenMeteoWeatherProvider implements WeatherProvider {
       `?latitude=${lat}&longitude=${lon}` +
       `&current=temperature_2m&temperature_unit=fahrenheit&timezone=auto`;
 
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(`open-meteo ${res.status}`);
 
     const data = (await res.json()) as { current: { temperature_2m: number } };
